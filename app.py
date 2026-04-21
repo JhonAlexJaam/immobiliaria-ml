@@ -1,18 +1,23 @@
-import streamlit as st
+import base64
+from pathlib import Path
+
 import joblib
 import numpy as np
-import base64
+import streamlit as st
+
 
 st.set_page_config(page_title="Inmobiliaria ML", layout="centered")
+
 
 def get_base64(img_path):
     with open(img_path, "rb") as f:
         return base64.b64encode(f.read()).decode()
 
+
 img = get_base64("assets/fondo.png")
 
-# CSS
-st.markdown(f"""
+st.markdown(
+    f"""
 <style>
 .stApp {{
     background: linear-gradient(rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.78)),
@@ -72,27 +77,33 @@ label {{
     font-size: 18px;
 }}
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
-# Cargar modelos
+# Cargar modelos existentes
 reg_model = joblib.load("models/reg_model.pkl")
 clf_model = joblib.load("models/clf_model.pkl")
 
-st.title("Predicción de Inmuebles")
-st.write("Ingresa las características del inmueble para estimar el precio y el tipo.")
+# Cargar el modelo adicional de barrio si ya fue entrenado
+barrio_model_path = Path("models/barrio_clf_model.pkl")
+barrio_model = joblib.load(barrio_model_path) if barrio_model_path.exists() else None
+
+st.title("Predicci\u00f3n de Inmuebles")
+st.write("Ingresa las caracter\u00edsticas del inmueble para estimar el precio y el tipo.")
 
 st.markdown('<div class="card">', unsafe_allow_html=True)
 
 col1, col2 = st.columns(2)
 
 with col1:
-    area = st.number_input("Área construida", min_value=10, max_value=1000, value=100)
+    area = st.number_input("\u00c1rea construida", min_value=10, max_value=1000, value=100)
     habitaciones = st.number_input("Habitaciones", min_value=1, max_value=10, value=3)
 
 with col2:
-    banios = st.number_input("Baños", min_value=1, max_value=10, value=2)
+    banios = st.number_input("Ba\u00f1os", min_value=1, max_value=10, value=2)
 
-st.markdown('</div>', unsafe_allow_html=True)
+st.markdown("</div>", unsafe_allow_html=True)
 
 if st.button("Predecir"):
     input_data = np.array([[area, habitaciones, banios]])
@@ -102,6 +113,36 @@ if st.button("Predecir"):
 
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.subheader("Resultados")
-    st.write(f"💰 Precio estimado: {precio:.2f}")
-    st.write(f"🏷 Tipo predicho: {tipo}")
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.write(f"\U0001f4b0 Precio estimado: {precio:.2f}")
+    st.write(f"\U0001f3f7\ufe0f Tipo predicho: {tipo}")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+st.markdown("---")
+st.subheader("Clasificaci\u00f3n de barrio")
+st.write("Ingresa piso, estrato, precio y \u00e1rea construida para estimar el barrio.")
+
+st.markdown('<div class="card">', unsafe_allow_html=True)
+
+col3, col4 = st.columns(2)
+
+with col3:
+    piso = st.number_input("Piso", min_value=0, max_value=100, value=2)
+    estrato = st.number_input("Estrato", min_value=1, max_value=6, value=3)
+
+with col4:
+    precio_barrio = st.number_input("Precio del inmueble", min_value=0, max_value=100000, value=300)
+    area_barrio = st.number_input("\u00c1rea construida para barrio", min_value=10, max_value=5000, value=100)
+
+st.markdown("</div>", unsafe_allow_html=True)
+
+if st.button("Predecir barrio"):
+    if barrio_model is None:
+        st.error("No se encontr\u00f3 el modelo de barrio. Ejecuta `python train_barrio.py` para generarlo.")
+    else:
+        barrio_input = np.array([[piso, estrato, precio_barrio, area_barrio]])
+        barrio = barrio_model.predict(barrio_input)[0]
+
+        st.markdown('<div class="card">', unsafe_allow_html=True)
+        st.subheader("Resultado del barrio")
+        st.write(f"\U0001f4cd Barrio predicho: {barrio}")
+        st.markdown("</div>", unsafe_allow_html=True)
